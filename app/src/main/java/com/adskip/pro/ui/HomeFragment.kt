@@ -125,25 +125,30 @@ class HomeFragment : Fragment() {
         NoticeDialog.show(ctx, n)
     }
 
-    /** 打开防护要先选模式；关闭防护只能由用户去系统里关。 */
+    /**
+     * 开关只管「我们干不干活」，和无障碍权限解绑。
+     * 关掉立刻停，不弹设置指引——用户只是想暂时关一下。
+     */
     private fun onSwitchTapped() {
         val ctx = requireContext()
-        val running = SkipService.isEnabled(ctx)
+        val on = binding.switchService.isChecked
 
-        if (!binding.switchService.isChecked && running) {
-            binding.switchService.isChecked = false
-            showDisableDialog()
-        } else {
-            binding.switchService.isChecked = true
-            showModeDialog(askToStart = true) {
-                if (!SkipService.isEnabled(ctx)) {
-                    Permissions.openAccessibilitySettings(ctx)
-                    Toast.makeText(ctx, "在列表里找到「广告秒跳 Pro」并打开", Toast.LENGTH_LONG).show()
-                } else {
-                    refresh()
-                }
-            }
+        if (!on) {
+            Prefs.setEnabled(ctx, false)
+            SkipService.syncNotification(ctx)
+            Toast.makeText(ctx, "已关闭防护，无障碍权限没动", Toast.LENGTH_SHORT).show()
+            refresh()
+            return
         }
+
+        Prefs.setEnabled(ctx, true)
+        if (!SkipService.isEnabled(ctx)) {
+            // 只有「本来就没开无障碍」时才需要去开
+            Toast.makeText(ctx, "还需要在系统里打开无障碍服务", Toast.LENGTH_SHORT).show()
+            Permissions.openAccessibilitySettings(ctx)
+            return
+        }
+        showModeDialog(askToStart = true) { refresh() }
     }
 
     private fun showModeDialog(askToStart: Boolean = false, onDone: () -> Unit) {
@@ -181,15 +186,6 @@ class HomeFragment : Fragment() {
             .show()
     }
 
-    private fun showDisableDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("关闭防护")
-            .setMessage("安卓不允许应用自己关闭无障碍权限，需要去系统设置里手动关。")
-            .setPositiveButton("去设置") { _, _ -> Permissions.openAccessibilitySettings(requireContext()) }
-            .setNegativeButton("算了", null)
-            .show()
-    }
-
     private fun fixNotification() {
         val ctx = requireContext()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !Permissions.notificationGranted(ctx)) {
@@ -201,19 +197,25 @@ class HomeFragment : Fragment() {
 
     private fun refresh() {
         val ctx = requireContext()
-        val running = SkipService.isEnabled(ctx)
+        val accessibilityOn = SkipService.isEnabled(ctx)
+        val running = accessibilityOn && Prefs.enabled(ctx)
         val state = Permissions.state(ctx)
 
-        binding.tvStatus.text = if (running) "防护运行中" else "防护未开启"
+        binding.tvStatus.text = when {
+            running -> "防护运行中"
+            !Prefs.enabled(ctx) -> "防护已关闭"
+            else -> "防护未开启"
+        }
         binding.tvStatus.setTextColor(
             ContextCompat.getColor(ctx, if (running) R.color.success else R.color.text_secondary)
         )
         binding.tvStatusDesc.text = when {
             running && Prefs.aggressive(ctx) -> "强制模式 · 倒计时角标也会点"
             running -> "普通模式 · 只点明确的跳过按钮"
+            !Prefs.enabled(ctx) -> "开关关着，无障碍开着也不会点"
             else -> "打开开关，选择模式后开始"
         }
-        binding.switchService.isChecked = running
+        binding.switchService.isChecked = Prefs.enabled(ctx)
 
         binding.tvMode.text = if (Prefs.aggressive(ctx)) "强制模式" else "普通模式"
 
