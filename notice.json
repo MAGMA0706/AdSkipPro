@@ -1,11 +1,11 @@
 {
-  "version": "2026.12.04.5",
+  "version": "2026.12.04.6",
   "notices": [
     {
-      "id": "2026-12-04-test-coexist",
+      "id": "2026-12-04-test-coexist-2",
       "date": "2026-12-04",
       "title": "公告测试 · 能看到这条就算通 ✅",
-      "important": false,
+      "important": true,
       "body": "**这是一条测试公告** 🧪\n如果你在首页看到这张卡片，说明整条链路是通的：我改 GitHub 上的文件 → App 启动时拉取 → 显示在首页，全程不用发新版。\n\n**顺便验证共存**\n这次文件里放了 {c=#7C5CFF}2 条{/c} 公告：这条测试 + 下面那条「v2.8 打不开的问题修好了」。\n但现在这版 App 只认第一条，所以旧那条暂时看不见。等 v2.9 上了公告列表，它会重新出现在历史里。\n\n**为什么只显示一条**\n不是数据存不下，是客户端偷懒 —— 读的时候只取了数组第一个。改起来不难，主要是要发一版。\n\n![](https://raw.githubusercontent.com/MAGMA0706/AdSkipPro/main/assets/notice-banner-2026-12.png)\n\n**等不及的话**\n长按首页公告卡片强刷，GitHub 那边最多缓存 5 分钟。"
     },
     {
