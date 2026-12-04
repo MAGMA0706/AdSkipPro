@@ -15,6 +15,8 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import android.util.AttributeSet
+import android.view.Choreographer
+import android.view.ViewGroup
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -59,6 +61,21 @@ class GlassBarLayout @JvmOverloads constructor(
 
     private val captureTask = Runnable { capture() }
 
+    // 实时渲染：跟着屏幕刷新跑，最多每 55ms 重拍一次背景
+    private var lastCaptureAt = 0L
+    private var loopRunning = false
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!loopRunning) return
+            val now = frameTimeNanos / 1_000_000
+            if (now - lastCaptureAt >= 55) {
+                lastCaptureAt = now
+                capture()
+            }
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
     init {
         setWillNotDraw(false)
         clipToOutline = true
@@ -95,13 +112,7 @@ class GlassBarLayout @JvmOverloads constructor(
             val raw = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(raw)
             canvas.scale(scale, scale)
-            // 拍的时候把自己藏了，不然玻璃透出自己，糊成一层灰
-            visibility = INVISIBLE
-            try {
-                r.draw(canvas)
-            } finally {
-                visibility = VISIBLE
-            }
+            drawWithoutSelf(r, canvas)
 
             val blurred = boxBlur(raw, 2)
             raw.recycle()
@@ -114,6 +125,22 @@ class GlassBarLayout @JvmOverloads constructor(
                 .apply { setLocalMatrix(backdropMatrix(r)) }
             buildShader()
             invalidate()
+        }
+    }
+
+    /** 只画根布局里除自己以外的子控件，避免玻璃把自己也拍进去。 */
+    private fun drawWithoutSelf(rootView: View, canvas: Canvas) {
+        if (rootView !is ViewGroup) {
+            rootView.draw(canvas)
+            return
+        }
+        for (i in 0 until rootView.childCount) {
+            val child = rootView.getChildAt(i)
+                if (child === this || child.visibility != View.VISIBLE) continue
+            canvas.save()
+            canvas.translate((child.left - rootView.scrollX).toFloat(), (child.top - rootView.scrollY).toFloat())
+            child.draw(canvas)
+            canvas.restore()
         }
     }
 
@@ -317,6 +344,31 @@ class GlassBarLayout @JvmOverloads constructor(
         super.onAttachedToWindow()
         if (root == null) root = parent as? View
         post { refresh(120) }
+        startLoop()
+    }
+
+    override fun onDetachedFromWindow() {
+        stopLoop()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (visibility == View.VISIBLE) startLoop() else stopLoop()
+    }
+
+    private val isTest = Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
+
+    private fun startLoop() {
+        // 测试环境里没有真实屏幕，逐帧循环会一直排队，直接不跑
+        if (loopRunning || !agslReady() || isTest || isInEditMode) return
+        loopRunning = true
+        Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    private fun stopLoop() {
+        loopRunning = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
     }
 
     private fun dp(v: Float): Float = v * resources.displayMetrics.density
