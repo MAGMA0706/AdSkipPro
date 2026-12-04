@@ -21,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
+    private var ignoreHidden = false
     private val binding get() = _binding!!
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
@@ -59,6 +60,15 @@ class SettingsFragment : Fragment() {
 
         binding.switchHidden.isChecked = Prefs.hidden(ctx)
         binding.switchHidden.setOnCheckedChangeListener { _, checked ->
+            if (ignoreHidden) return@setOnCheckedChangeListener
+            if (checked && !Prefs.cleanLockOk(ctx)) {
+                // 隐身模式下最近任务里看不到本应用，被一键清理就直接没了——先让用户加锁
+                ignoreHidden = true
+                binding.switchHidden.isChecked = false
+                ignoreHidden = false
+                requireCleanLockThenEnable()
+                return@setOnCheckedChangeListener
+            }
             Prefs.setHidden(ctx, checked)
             SkipService.syncNotification(ctx)
             Toast.makeText(
@@ -87,6 +97,25 @@ class SettingsFragment : Fragment() {
         updateWhitelistText()
         refreshNoticeSub()
         binding.tvAbout.text = "广告秒跳 Pro v${BuildConfig.VERSION_NAME} · 仅检查更新时联网"
+    }
+
+    /** 开隐身前必须先加清理锁：隐身模式被清掉就找不回来了。 */
+    private fun requireCleanLockThenEnable() {
+        val ctx = requireContext()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("先加一把清理锁")
+            .setMessage(
+                "隐身模式下，最近任务里看不到本应用。要是被「一键清理」清掉，后台服务就没了，而且找都找不回来。\n\n" +
+                    "所以开之前，先照下面给 ${com.adskip.pro.util.BrandTips.brandName} 的方法加锁：\n\n" +
+                    com.adskip.pro.util.BrandTips.cleanLockSteps()
+            )
+            .setPositiveButton("我已加锁，开隐身") { _, _ ->
+                Prefs.setCleanLockOk(ctx, true)
+                // 交给开关的正常逻辑去落库和提示
+                binding.switchHidden.isChecked = true
+            }
+            .setNegativeButton("等会儿", null)
+            .show()
     }
 
     private fun updateVersionLabel() {
