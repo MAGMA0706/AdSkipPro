@@ -1,0 +1,5 @@
+{
+  "version": "3.0",
+  "notes": "· 新增域名拦截：本地 DNS 过滤广告域名\n· 内置约 1000 条中文区清单，可在线更新\n· 跳过按钮改为只在开屏 10 秒内识别，误点更少",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.0/AdSkipPro-v3.0.apk"
+}
