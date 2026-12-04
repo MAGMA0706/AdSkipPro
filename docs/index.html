@@ -38,6 +38,17 @@
   .switch{display:flex;align-items:center;gap:10px;margin:12px 0 0}
   .switch input{width:18px;height:18px;accent-color:var(--accent)}
   .switch span{font-size:13.5px}
+  .radios{margin-top:8px;display:grid;gap:8px}
+  .radio{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;
+         background:var(--card2);border:1px solid var(--stroke);border-radius:10px;cursor:pointer}
+  .radio.on{border-color:var(--accent);background:#241f3d}
+  .radio input{width:17px;height:17px;margin-top:2px;accent-color:var(--accent);flex:none}
+  .radio span{font-size:13.5px;color:var(--text)}
+  .radio em{display:block;font-style:normal;font-size:11.5px;color:var(--sub);margin-top:2px}
+  .order{display:flex;gap:6px;align-items:center}
+  .order button{padding:6px 9px;font-size:12px;line-height:1}
+  .order button:disabled{opacity:.35}
+  .top1{background:#1f3a2a;color:#8ef0b6}
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;
          justify-content:center;padding:20px;z-index:9}
@@ -77,11 +88,12 @@
   </div>
 
   <div id="main" style="display:none">
-    <div class="row" style="margin-bottom:10px">
+    <div class="row" style="margin-bottom:6px">
       <div class="grow muted" id="listInfo">共 0 条</div>
       <button id="btnNew">＋ 写一条新公告</button>
       <button id="btnReload">重新读取</button>
     </div>
+    <div class="hint" style="margin:0 0 10px">↑ ↓ 调顺序，排在第 1 条的直接进 App 首页；点任意一条编辑，日期和弹窗方式都能改。</div>
 
     <div id="list"></div>
 
@@ -92,7 +104,7 @@
       <input id="fTitle" placeholder="例：v2.9 · 公告列表来了">
 
       <label>日期</label>
-      <input id="fDate" placeholder="2026-12-04">
+      <input id="fDate" type="date" placeholder="2026-12-04">
 
       <label>正文</label>
       <textarea id="fBody" placeholder="**小标题**
@@ -101,8 +113,14 @@
       <div class="hint">支持 <b>**加粗**</b>、<b>{c=#E53935}彩色{/c}</b>、<b>![](图片地址)</b>、emoji</div>
 
       <div class="switch"><input type="checkbox" id="fImportant"><span>标记为「重要」<span class="muted">（列表里显示红标）</span></span></div>
-      <div class="switch"><input type="checkbox" id="fPopup"><span>用户启动时弹窗提醒</span></div>
-      <div class="hint">v2.9 起两个开关各自独立：<b>重要</b>=列表里标红，<b>弹窗</b>=用户启动时打扰一次。2.8 及更早的版本只认「重要」。</div>
+
+      <label>弹窗方式</label>
+      <div class="radios">
+        <label class="radio"><input type="radio" name="popupMode" value="never"><span>不弹窗<em>只放首页卡片和公告列表</em></span></label>
+        <label class="radio"><input type="radio" name="popupMode" value="once"><span>只弹一次<em>每个用户看过后不再弹，发新版公告如果 id 变了会重新弹</em></span></label>
+        <label class="radio"><input type="radio" name="popupMode" value="always"><span>每次启动都弹<em>重要通知用，用户每次打开都会看到（v2.10 起支持）</em></span></label>
+      </div>
+      <div class="hint">「重要」和「弹窗」互不影响。2.9 及更早版本只认「只弹一次 / 不弹窗」，选「每次启动都弹」在旧版上等于「只弹一次」。</div>
 
       <div class="bar">
         <button class="primary" id="btnPublish">发布到 GitHub</button>
@@ -118,8 +136,10 @@
   <div class="box">
     <h3>确认发布</h3>
     <div class="kv"><span>标题</span><span id="mTitle" style="max-width:60%;text-align:right"></span></div>
+    <div class="kv"><span>发布日期</span><span id="mDate"></span></div>
     <div class="kv"><span>标记重要</span><span id="mImportant"></span></div>
-    <div class="kv"><span>启动弹窗</span><span id="mPopup"></span></div>
+    <div class="kv"><span>弹窗方式</span><span id="mPopup" style="max-width:60%;text-align:right"></span></div>
+    <div class="kv"><span>位置</span><span id="mPos"></span></div>
     <div class="kv"><span>发布后总数</span><span id="mCount"></span></div>
     <div class="bar">
       <button class="primary" id="btnConfirm">确认发布</button>
@@ -187,19 +207,55 @@ function renderList() {
     const el = document.createElement('div');
     el.className = 'card item' + (i === editing ? ' active' : '');
     const chips = [];
+    if (i === 0) chips.push('<span class="chip top1">首页第 1 条</span>');
     if (n.important) chips.push('<span class="chip warn">重要</span>');
-    if (n.popup) chips.push('<span class="chip">会弹窗</span>');
-    el.innerHTML = `<div class="row"><div class="grow">
-        <div style="font-weight:600">${esc(n.title || '(无标题)')}${chips.join('')}</div>
-        <div class="muted">${esc(n.date || '')} · ${esc(n.id || '')}</div>
-      </div><button class="danger" data-del="${i}">删除</button></div>`;
+    const m = modeOf(n);
+    if (m === 'always') chips.push('<span class="chip">每次弹</span>');
+    else if (m === 'once') chips.push('<span class="chip">弹一次</span>');
+    else chips.push('<span class="chip">不弹</span>');
+    el.innerHTML = `<div class="row">
+        <div class="order">
+          <button data-up="${i}" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
+          <button data-down="${i}" ${i === notices.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+        </div>
+        <div class="grow">
+          <div style="font-weight:600">${i + 1}. ${esc(n.title || '(无标题)')}${chips.join('')}</div>
+          <div class="muted">${esc(n.date || '')} · ${esc(n.id || '')}</div>
+        </div>
+        <button class="danger" data-del="${i}">删除</button>
+      </div>`;
     el.onclick = (ev) => {
-      const d = ev.target.getAttribute('data-del');
-      if (d !== null) { ev.stopPropagation(); del(Number(d)); return; }
+      const t = ev.target.closest('button');
+      if (t) {
+        ev.stopPropagation();
+        if (t.dataset.del !== undefined) return del(Number(t.dataset.del));
+        if (t.dataset.up !== undefined) return move(Number(t.dataset.up), -1);
+        if (t.dataset.down !== undefined) return move(Number(t.dataset.down), 1);
+        return;
+      }
       edit(i);
     };
     box.appendChild(el);
   });
+}
+
+/** 上下移动：数组顺序就是 App 里的显示顺序，第一条进首页。 */
+async function move(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= notices.length) return;
+  const backup = [...notices];
+  [notices[i], notices[j]] = [notices[j], notices[i]];
+  renderList();
+  try {
+    await commit('notice: 调整顺序，第 ' + (i + 1) + ' 条和第 ' + (j + 1) + ' 条互换');
+    toast(`已调整，现在「${notices[j].title.slice(0, 12)}」是第 ${j + 1} 条`);
+    if (editing === i) editing = j; else if (editing === j) editing = i;
+    await load();
+  } catch (e) {
+    notices = backup;
+    renderList();
+    toast('调整失败：' + e.message);
+  }
 }
 
 async function del(i) {
@@ -221,15 +277,34 @@ async function del(i) {
 
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/** 老数据没写 popupMode：popup=true 视为「只弹一次」，否则不弹。 */
+function modeOf(n) {
+  const m = (n.popupMode || '').toLowerCase();
+  if (m === 'always' || m === 'once' || m === 'never') return m;
+  return n.popup ? 'once' : 'never';
+}
+
+function setMode(m) {
+  document.querySelectorAll('input[name=popupMode]').forEach(r => {
+    r.checked = r.value === m;
+    r.closest('.radio').classList.toggle('on', r.checked);
+  });
+}
+
+function getMode() {
+  const r = document.querySelector('input[name=popupMode]:checked');
+  return r ? r.value : 'never';
+}
+
 function edit(i) {
   editing = i;
-  const n = i >= 0 ? notices[i] : { title:'', date: new Date().toISOString().slice(0,10), body:'', important:false, popup:false };
+  const n = i >= 0 ? notices[i] : { title:'', date: new Date().toISOString().slice(0,10), body:'', important:false, popupMode:'once' };
   $('editorTitle').textContent = i >= 0 ? '编辑公告' : '新公告';
   $('fTitle').value = n.title || '';
-  $('fDate').value = n.date || '';
+  $('fDate').value = (n.date || new Date().toISOString().slice(0,10)).slice(0, 10);
   $('fBody').value = n.body || '';
   $('fImportant').checked = !!n.important;
-  $('fPopup').checked = !!n.popup;
+  setMode(modeOf(n));
   $('editor').style.display = 'block';
   $('preview').style.display = 'none';
   renderList();
@@ -242,7 +317,7 @@ function collect() {
     date: $('fDate').value.trim(),
     body: $('fBody').value.replace(/\r\n/g, '\n'),
     important: $('fImportant').checked,
-    popup: $('fPopup').checked
+    popupMode: getMode()
   };
 }
 
@@ -263,8 +338,14 @@ function openConfirm() {
   if (!n.title) return toast('标题不能为空');
   if (!n.body) return toast('正文不能为空');
   $('mTitle').textContent = n.title;
+  $('mDate').textContent = n.date || '(今天)';
   $('mImportant').textContent = n.important ? '是' : '否';
-  $('mPopup').textContent = n.popup ? '是，用户下次打开会弹' : '否，只放首页卡片';
+  $('mPopup').textContent = {
+    never: '不弹，只放首页和列表',
+    once: '只弹一次，看过就不再弹',
+    always: '每次启动都弹（v2.10 起）'
+  }[n.popupMode];
+  $('mPos').textContent = (editing >= 0 ? '保持第 ' + (editing + 1) + ' 位' : '排到第 1 位');
   $('mCount').textContent = (editing >= 0 ? notices.length : notices.length + 1) + ' 条';
   $('modal').classList.add('show');
 }
@@ -276,7 +357,9 @@ async function publish() {
     date: n.date || new Date().toISOString().slice(0,10),
     title: n.title,
     important: n.important,
-    popup: n.popup,
+    popupMode: n.popupMode,
+    // 旧版本只认 popup 布尔值：非「不弹」都按「只弹一次」处理
+    popup: n.popupMode !== 'never',
     body: n.body
   };
   if (editing >= 0) notices[editing] = item; else notices.unshift(item);
@@ -341,6 +424,9 @@ $('btnAuth').onclick = () => {
 };
 $('btnLogout').onclick = () => { localStorage.removeItem('adskip_token'); location.reload(); };
 $('btnNew').onclick = () => edit(-1);
+document.querySelectorAll('input[name=popupMode]').forEach(r => {
+  r.onchange = () => setMode(r.value);
+});
 $('btnReload').onclick = () => load().catch(e => toast('读取失败：' + e.message));
 $('btnCancel').onclick = () => { $('editor').style.display = 'none'; editing = -1; renderList(); };
 $('btnPreview').onclick = preview;
