@@ -1,5 +1,5 @@
 {
-  "version": "2.5",
-  "notes": "· 修复：发版后点检查更新拿不到新版本（GitHub raw 有 5 分钟缓存）\n· 版本、规则、公告请求全部带时间戳绕缓存\n· 应用内下载更新 + 进度条 + 加速通道（v2.4 已有）",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.5/AdSkipPro-v2.5.apk"
+  "version": "2.6",
+  "notes": "· 修复发版后点检查更新拿不到新版本\n· 版本号改为读 releases/latest 跳转，发版即生效，不受 CDN 缓存影响\n· 规则与公告仍走 GitHub，最长延迟 5 分钟",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.6/AdSkipPro-v2.6.apk"
 }
