@@ -1,0 +1,175 @@
+package com.adskip.pro.ui
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.SeekBar
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import com.adskip.pro.BuildConfig
+import com.adskip.pro.data.Prefs
+import com.adskip.pro.databinding.FragmentSettingsBinding
+import com.adskip.pro.service.SkipService
+import com.adskip.pro.util.ApkUpdater
+import com.adskip.pro.util.Notices
+import com.adskip.pro.util.RulesUpdater
+import com.adskip.pro.util.UpdateChecker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+class SettingsFragment : Fragment() {
+
+    private var _binding: FragmentSettingsBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
+        _binding = FragmentSettingsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, saved: Bundle?) {
+        val ctx = requireContext()
+
+        val delay = Prefs.delayMs(ctx)
+        binding.seekDelay.progress = delay
+        binding.tvDelayValue.text = "$delay ms"
+        binding.seekDelay.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.tvDelayValue.text = "$progress ms"
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+
+            override fun onStopTrackingTouch(bar: SeekBar?) {
+                Prefs.setDelay(ctx, bar?.progress ?: 0)
+            }
+        })
+
+        binding.switchNotification.isChecked = Prefs.notify(ctx)
+        binding.switchNotification.setOnCheckedChangeListener { _, checked ->
+            Prefs.setNotify(ctx, checked)
+            SkipService.syncNotification(ctx)
+            Toast.makeText(
+                ctx,
+                if (checked) "通知已开，下拉就能看到运行状态" else "通知已关，服务仍在运行",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        binding.switchHidden.isChecked = Prefs.hidden(ctx)
+        binding.switchHidden.setOnCheckedChangeListener { _, checked ->
+            Prefs.setHidden(ctx, checked)
+            SkipService.syncNotification(ctx)
+            Toast.makeText(
+                ctx,
+                if (checked) "已隐身：退出后不进最近任务；通知按上面的开关来"
+                else "已退出隐身：最近任务恢复正常",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+
+        binding.switchSplashOnly.isChecked = Prefs.splashOnly(ctx)
+        binding.switchSplashOnly.setOnCheckedChangeListener { _, checked ->
+            Prefs.setSplashOnly(ctx, checked)
+            Toast.makeText(
+                ctx,
+                if (checked) "只在应用刚打开时识别，误点会更少" else "会一直识别，注意可能误点",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        binding.rowCheckUpdate.setOnClickListener { checkUpdate() }
+        binding.rowNotice.setOnClickListener { showNotice() }
+        binding.rowWhitelist.setOnClickListener { editWhitelist() }
+
+        updateVersionLabel()
+        updateWhitelistText()
+        refreshNoticeSub()
+        binding.tvAbout.text = "广告秒跳 Pro v${BuildConfig.VERSION_NAME} · 仅检查更新时联网"
+    }
+
+    private fun updateVersionLabel() {
+        val ctx = requireContext()
+        binding.tvVersion.text = "v${BuildConfig.VERSION_NAME} · 规则 ${RulesUpdater.localVersionLabel(ctx)}"
+    }
+
+    /** 一次检查两样：应用版本 + 规则包。 */
+    private fun checkUpdate() {
+        val ctx = requireContext()
+        binding.tvUpdateHint.text = "检查中…"
+
+        RulesUpdater.check(ctx) { ruleResult ->
+            UpdateChecker.check(ctx, silent = false) { appResult ->
+                if (_binding == null) return@check
+                binding.tvUpdateHint.text = "›"
+                updateVersionLabel()
+
+                val info = appResult.getOrNull()
+                val hasNew = info != null &&
+                    UpdateChecker.isNewer(info.version, BuildConfig.VERSION_NAME)
+
+                val appMsg = when {
+                    appResult.isFailure -> "应用：检查失败（${appResult.exceptionOrNull()?.message}）"
+                    info == null -> "应用：拿不到版本信息，仓库可能还没发版"
+                    hasNew -> "应用：发现新版本 v${info.version}"
+                    else -> "应用：已是最新 v${BuildConfig.VERSION_NAME}"
+                }
+                val ruleMsg = "规则：" + ruleResult.getOrElse { "检查失败（${it.message}）" }
+
+                val builder = MaterialAlertDialogBuilder(ctx)
+                    .setTitle("检查更新")
+                    .setMessage("$appMsg\n$ruleMsg")
+
+                if (hasNew && info != null) {
+                    builder.setPositiveButton("下载新版") { _, _ ->
+                        ApkUpdater.start(requireActivity(), info.version, info.downloadUrl)
+                    }.setNegativeButton("以后再说", null)
+                } else {
+                    builder.setPositiveButton("好", null)
+                }
+                builder.show()
+            }
+        }
+    }
+
+    /** 公告入口：有缓存先显示缓存，同时后台拉最新的。多条时进列表页。 */
+    private fun showNotice() {
+        val ctx = requireContext()
+        startActivity(android.content.Intent(ctx, NoticesActivity::class.java))
+    }
+
+    private fun refreshNoticeSub() {
+        val ctx = requireContext()
+        val list = Notices.cached(ctx)
+        val latest = list.firstOrNull()
+        binding.tvNoticeSub.text = when {
+            latest == null -> "查看最新公告"
+            list.size > 1 -> {
+                val unread = list.count { Notices.isUnread(ctx, it) }
+                if (unread > 0) "共 ${list.size} 条 · $unread 条没看"
+                else "共 ${list.size} 条公告"
+            }
+            Notices.isUnread(ctx, latest) -> "有新公告 · ${RichText.strip(latest.title)}"
+            else -> RichText.strip(latest.title)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+    }
+
+    private fun updateWhitelistText() {
+        val list = Prefs.whitelist(requireContext())
+        binding.tvWhitelist.text = if (list.isEmpty()) "未设置" else "${list.size} 个应用不拦截"
+    }
+
+    private fun editWhitelist() {
+        startActivity(android.content.Intent(requireContext(), AppPickerActivity::class.java))
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}
