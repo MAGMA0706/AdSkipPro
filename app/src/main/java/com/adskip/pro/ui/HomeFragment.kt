@@ -50,7 +50,8 @@ class HomeFragment : Fragment() {
 
         binding.rowAccess.setOnClickListener { Permissions.openAccessibilitySettings(requireContext()) }
         binding.rowNotif.setOnClickListener { fixNotification() }
-        binding.rowBattery.setOnClickListener { Permissions.requestIgnoreBatteryOptimization(requireContext()) }
+        binding.rowBattery.setOnClickListener { showBatteryGuide() }
+        binding.rowCleanLock.setOnClickListener { showCleanLock() }
         binding.rowKeepAlive.setOnClickListener { showKeepAlive() }
 
         binding.rowDnsBlock.setOnClickListener {
@@ -230,13 +231,15 @@ class HomeFragment : Fragment() {
             ContextCompat.getColor(ctx, if (vpnOn) R.color.success else R.color.text_secondary)
         )
 
-        val missing = listOf(state.accessibility, state.notification, state.battery).count { !it }
+        val missing =
+            listOf(state.accessibility, state.notification, state.battery, state.cleanLock).count { !it }
         binding.tvPermissionTitle.text =
             if (missing == 0) "权限状态 · 全部就绪" else "权限状态 · 还有 $missing 项没开"
 
         paintStatus(binding.tvAccessStatus, state.accessibility, "已开启", "未开启")
         paintStatus(binding.tvNotifStatus, state.notification, "已开启", "未开启")
         paintStatus(binding.tvBatteryStatus, state.battery, "已放行", "受限")
+        paintStatus(binding.tvCleanLockStatus, state.cleanLock, "已加锁", "未加锁")
 
         renderRecent()
     }
@@ -270,23 +273,44 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun showKeepAlive() {
-        val brand = Build.MANUFACTURER.lowercase()
-        val extra = when {
-            brand.contains("xiaomi") || brand.contains("redmi") ->
-                "小米/红米：设置 → 应用设置 → 应用管理 → 广告秒跳 Pro → 省电策略选「无限制」，并打开「自启动」。"
-            brand.contains("huawei") || brand.contains("honor") ->
-                "华为/荣耀：应用启动管理里把本应用设为「手动管理」，三项全部允许。"
-            brand.contains("oppo") || brand.contains("oneplus") || brand.contains("realme") ->
-                "OPPO/一加：电池 → 应用耗电管理 → 允许后台运行 + 允许自启动。"
-            brand.contains("vivo") || brand.contains("iqoo") ->
-                "vivo/iQOO：后台高耗电允许，自启动打开。"
-            else -> "在系统设置里允许自启动、关闭省电优化，并把本应用留在最近任务里加锁。"
-        }
+    /** 电池优化：先给这台手机的具体路径，再跳系统设置。 */
+    private fun showBatteryGuide() {
+        val ctx = requireContext()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("电池优化 · ${com.adskip.pro.util.BrandTips.brandName}的放行方法")
+            .setMessage(com.adskip.pro.util.BrandTips.batterySteps() +
+                "\n\n不同品牌入口名字不一样，按上面的顺序找就行；实在找不到，点下面的按钮直接进系统的电池设置。")
+            .setPositiveButton("去放行") { _, _ ->
+                Permissions.requestIgnoreBatteryOptimization(ctx)
+            }
+            .setNegativeButton("知道了", null)
+            .show()
+    }
 
+    /** 清理锁：让用户在最近任务里锁住本应用，一键清理才不会把它杀掉。 */
+    private fun showCleanLock() {
+        val ctx = requireContext()
+        val ok = com.adskip.pro.data.Prefs.cleanLockOk(ctx)
+        val builder = MaterialAlertDialogBuilder(ctx)
+            .setTitle(if (ok) "清理锁 · 已确认加锁" else "清理锁 · 按这台手机的方法加")
+            .setMessage(com.adskip.pro.util.BrandTips.cleanLockSteps() +
+                "\n\n加了锁，「一键清理」才不会把后台服务干掉——隐身模式下尤其需要，因为最近任务里都看不到它了。")
+            .setPositiveButton(if (ok) "还是锁好了" else "我已加锁") { _, _ ->
+                com.adskip.pro.data.Prefs.setCleanLockOk(ctx, true)
+                Toast.makeText(ctx, "已记录。被清掉过的话，回头把锁重新加上", Toast.LENGTH_SHORT).show()
+                refresh()
+            }
+        if (ok) builder.setNeutralButton("没锁上，重置") { _, _ ->
+            com.adskip.pro.data.Prefs.setCleanLockOk(ctx, false)
+            refresh()
+        }
+        builder.setNegativeButton("等会儿", null).show()
+    }
+
+    private fun showKeepAlive() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("后台保活")
-            .setMessage("$extra\n\n另外请在最近任务里给本应用加锁，避免被一键清理。")
+            .setTitle("后台保活 · ${com.adskip.pro.util.BrandTips.brandName}")
+            .setMessage(com.adskip.pro.util.BrandTips.fullGuide())
             .setPositiveButton("去应用设置") { _, _ ->
                 runCatching {
                     val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
