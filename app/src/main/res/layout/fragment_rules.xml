@@ -44,7 +44,7 @@
         android:layout_height="52dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="18dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="92dp"
         android:text="＋ 新增自定义规则"
         android:textSize="14sp"
         app:cornerRadius="14dp"
