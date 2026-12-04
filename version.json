@@ -1,5 +1,5 @@
 {
-  "version": "2.7",
-  "notes": "· 修启动闪退：摘掉 emoji2 自动初始化\n· 公告渲染失败自动退回纯文本\n· 新增崩溃兜底，闪退后下次打开直接显示堆栈\n· 修公告正文 ** 星号残留",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.7/AdSkipPro-v2.7.apk"
+  "version": "2.8",
+  "notes": "· 修 Android 16 打开首页/设置闪退（正则裸 } 被判语法错误）\n· 花括号改用字符类，全平台安全\n· 正则编译失败不再崩，降级为纯文本\n· 崩溃信息显示 Android 版本 + API",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.8/AdSkipPro-v2.8.apk"
 }
