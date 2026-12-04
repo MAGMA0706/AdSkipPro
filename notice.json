@@ -1,12 +1,12 @@
 {
-  "version": "2026.12.04.2",
+  "version": "2026.12.04.3",
   "notices": [
     {
-      "id": "2026-12-04-v24-inapp-update",
+      "id": "2026-12-04-v28-crash-fix",
       "date": "2026-12-04",
-      "title": "v2.4 · 应用内更新 + 富文本公告",
+      "title": "v2.8 · 启动闪退已修复",
       "important": true,
-      "body": "**这版改了什么** ✨\n\n{c=#7C5CFF}· 应用内更新{/c}：点下载直接在 App 里下，带进度条，不再跳浏览器\n{c=#7C5CFF}· 断网提示{/c}：连不上 GitHub 会明确提示，可一键走加速通道\n{c=#7C5CFF}· 富文本公告{/c}：支持颜色、粗体、emoji 和配图\n\n![](https://raw.githubusercontent.com/MAGMA0706/AdSkipPro/main/assets/notice-banner.png)\n\n**公告怎么写**\n颜色用 {c=#E53935}这种写法{/c}，加粗用 **两个星号**，图片用 ![](图片地址)，emoji 直接贴 😀\n\n改完 GitHub 上的 notice.json，回到首页长按公告卡片就能强刷，不用等重启。"
+      "body": "**先说结论** 🛠\n{c=#7C5CFF}· 首页 / 设置闪退{/c} 是正则写法踩到了 Android 16 的新规则，已修好，装 v2.8 即恢复。\n\n**到底怎么崩的**\n我的公告颜色标记用了 `{c=#颜色}文字{/c}` 这种格式，解析它需要一条正则。Android 16（API 36）把正则引擎换成了更严格的 ICU，**一个单独的花括号 `}` 就被判成语法错误**，于是负责解析的类一加载就抛异常 —— 首页、设置都要用它，两边一起闪退。\n\n**这版怎么修的**\n{c=#7C5CFF}· 花括号改成字符类{/c}：[{]} 这类写法，任何 Android 版本都不会再报错\n{c=#7C5CFF}· 加了兜底{/c}：正则万一编译失败，直接按纯文字显示，不再拖崩整个 App\n{c=#7C5CFF}· 崩溃信息{/c}：现在写 Android 版本名 + API，不再出现「Android 36」这种读法\n\n![](https://raw.githubusercontent.com/MAGMA0706/AdSkipPro/main/assets/notice-banner.png)\n\n**怎么升级**\n设置 → 检查更新 → 下载，装完直接覆盖，防护开关、规则、统计都保留。\n\n装好后如果还想看这条公告，长按首页公告卡片可以强刷（GitHub 有 5 分钟缓存）。"
     }
   ]
 }
