@@ -123,13 +123,13 @@ class SettingsFragment : Fragment() {
         binding.tvVersion.text = "v${BuildConfig.VERSION_NAME} · 规则 ${RulesUpdater.localVersionLabel(ctx)}"
     }
 
-    /** 一次检查两样：应用版本 + 规则包。 */
-    private fun checkUpdate() {
+    /** 一次检查两样：应用版本 + 规则包。forceProxy = 直接走加速线路重试。 */
+    private fun checkUpdate(forceProxy: Boolean = false) {
         val ctx = requireContext()
-        binding.tvUpdateHint.text = "检查中…"
+        binding.tvUpdateHint.text = if (forceProxy) "走加速线路检查…" else "检查中…"
 
         RulesUpdater.check(ctx) { ruleResult ->
-            UpdateChecker.check(ctx, silent = false) { appResult ->
+            UpdateChecker.check(ctx, silent = false, forceProxy = forceProxy) { appResult ->
                 if (_binding == null) return@check
                 binding.tvUpdateHint.text = "›"
                 updateVersionLabel()
@@ -138,9 +138,12 @@ class SettingsFragment : Fragment() {
                 val hasNew = info != null &&
                     UpdateChecker.isNewer(info.version, BuildConfig.VERSION_NAME)
 
+                val unreachable = appResult.isFailure || info == null
                 val appMsg = when {
-                    appResult.isFailure -> "应用：检查失败（${appResult.exceptionOrNull()?.message}）"
-                    info == null -> "应用：拿不到版本信息，仓库可能还没发版"
+                    appResult.isFailure -> "应用：连不上 GitHub（${appResult.exceptionOrNull()?.message}）"
+                    info == null -> if (forceProxy) "应用：加速线路也没通" else "应用：直连和加速线路都没通"
+                    info.viaProxy && hasNew -> "应用：发现新版本 v${info.version}（加速线路）"
+                    info.viaProxy -> "应用：已是最新 v${BuildConfig.VERSION_NAME}（加速线路）"
                     hasNew -> "应用：发现新版本 v${info.version}"
                     else -> "应用：已是最新 v${BuildConfig.VERSION_NAME}"
                 }
@@ -152,8 +155,14 @@ class SettingsFragment : Fragment() {
 
                 if (hasNew && info != null) {
                     builder.setPositiveButton("下载新版") { _, _ ->
-                        ApkUpdater.start(requireActivity(), info.version, info.downloadUrl)
+                        ApkUpdater.start(
+                            requireActivity(), info.version, info.downloadUrl, preferProxy = info.viaProxy
+                        )
                     }.setNegativeButton("以后再说", null)
+                } else if (unreachable && !forceProxy) {
+                    // 连不上就当场给加速线路，别等用户自己再点一遍
+                    builder.setPositiveButton("走加速线路再试") { _, _ -> checkUpdate(true) }
+                        .setNegativeButton("算了", null)
                 } else {
                     builder.setPositiveButton("好", null)
                 }
