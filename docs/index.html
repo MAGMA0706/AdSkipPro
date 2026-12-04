@@ -116,6 +116,11 @@
   .modal h3{margin:0 0 12px;font-size:16px}
   .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--stroke);font-size:13px}
   .kv:last-of-type{border:none}
+  .btnlink{display:inline-flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg, rgba(124,92,255,.96), rgba(94,66,220,.92));
+    color:#fff;text-decoration:none;font-weight:600;font-size:13.5px;
+    border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:9px 14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 10px 20px rgba(94,66,220,.32);white-space:nowrap}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);color:#f2eeff;
          background:linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.12));
          -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
@@ -143,6 +148,7 @@
       <div class="grow">
         <div style="font-weight:600">GitHub 授权</div>
         <div class="muted" id="authState">未连接</div>
+        <div class="muted" id="permState" style="margin-top:2px"></div>
       </div>
       <button id="btnAuth">用 Token 连接</button>
       <button id="btnLogout" class="danger" style="display:none">断开</button>
@@ -195,6 +201,12 @@
   </div>
 </div>
 
+<div class="modal" id="permModal">
+  <div class="box">
+    <div id="permHelp"></div>
+  </div>
+</div>
+
 <div class="modal" id="modal">
   <div class="box">
     <h3>确认发布</h3>
@@ -217,7 +229,7 @@
 const OWNER = 'MAGMA0706', REPO = 'AdSkipPro', PATH = 'notice.json', BRANCH = 'main';
 const API = 'https://api.github.com';
 let token = localStorage.getItem('adskip_token') || '';
-let sha = null, notices = [], editing = -1;
+let sha = null, notices = [], editing = -1, canWrite = false;
 
 const $ = id => document.getElementById(id);
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); };
@@ -249,9 +261,56 @@ async function gh(path, opts = {}) {
   });
   if (!res.ok) {
     const t = await res.text();
-    throw new Error(res.status + ' ' + t.slice(0, 160));
+    const err = new Error(res.status + ' ' + t.slice(0, 160));
+    err.status = res.status;
+    // 403 / 401 基本都是 token 权限问题，统一走专门的提示
+    if (res.status === 401 || res.status === 403) err.perm = true;
+    throw err;
   }
   return res.json();
+}
+
+/** 探一下这个 token 到底能不能写：能读不代表能改，403 全是这么来的。 */
+async function probePerm() {
+  const el = $('permState');
+  el.textContent = '检查写入权限…';
+  try {
+    const repo = await gh(`/repos/${OWNER}/${REPO}`);
+    const p = repo.permissions || {};
+    canWrite = !!(p.push || p.admin || p.maintain);
+    el.innerHTML = canWrite
+      ? '<span style="color:var(--green)">✓ 有写入权限，可以发布</span>'
+      : '<span style="color:var(--red)">✗ 只读：这个 token 没给 Contents 写入</span>';
+    if (!canWrite) showPermHelp();
+  } catch (e) {
+    canWrite = false;
+    el.innerHTML = '<span style="color:var(--red)">✗ 看不到仓库：token 可能没勾选 ' + OWNER + '/' + REPO + '</span>';
+    showPermHelp(String(e.message || ''));
+  }
+  return canWrite;
+}
+
+function showPermHelp(detail) {
+  const box = $('permHelp');
+  if (!box) return;
+  box.innerHTML = `
+    <div style="font-weight:700;margin-bottom:8px">这个 Token 没有写入权限</div>
+    <div class="muted" style="margin-bottom:10px">
+      读得到、改不了，就是 403 的来源。两种 token 的勾法不一样：
+    </div>
+    <div style="font-size:13px;line-height:1.9">
+      <b>Fine-grained token</b><br>
+      Repository access → 只选 <b>${OWNER}/${REPO}</b><br>
+      Permissions → Contents 选 <b>Read and write</b><br><br>
+      <b>Classic token</b><br>
+      勾 <b>repo</b>（整套仓库读写）
+    </div>
+    <div class="muted" style="margin-top:10px">${detail ? 'GitHub 原话：' + esc(detail) : ''}</div>
+    <div class="bar">
+      <a class="btnlink" href="https://github.com/settings/tokens" target="_blank" rel="noopener">去生成/修改 token</a>
+      <button id="btnReauth">换一个 Token</button>
+    </div>`;
+  $('permModal').classList.add('show');
 }
 
 async function load() {
@@ -317,7 +376,7 @@ async function move(i, dir) {
   } catch (e) {
     notices = backup;
     renderList();
-    toast('调整失败：' + e.message);
+    if (e.perm) showPermHelp(String(e.message)); else toast('调整失败：' + e.message);
   }
 }
 
@@ -334,7 +393,7 @@ async function del(i) {
   } catch (e) {
     notices = backup;
     renderList();
-    toast('删除失败：' + e.message);
+    if (e.perm) showPermHelp(String(e.message)); else toast('删除失败：' + e.message);
   }
 }
 
@@ -436,7 +495,8 @@ async function publish() {
     toast('已发布，5 分钟内生效');
     await load();
   } catch (e) {
-    toast('发布失败：' + e.message);
+    if (e.perm) { $('modal').classList.remove('show'); showPermHelp(String(e.message)); }
+    else toast('发布失败：' + e.message);
     if (String(e.message).startsWith('409')) { toast('文件被别人改过，正在重新读取'); await load(); }
   } finally {
     $('btnConfirm').disabled = false;
@@ -473,6 +533,7 @@ async function connect(t) {
     $('authState').textContent = `已连接：${me.login}`;
     $('btnLogout').style.display = '';
     $('main').style.display = '';
+    await probePerm();
     await load();
   } catch (e) {
     localStorage.removeItem('adskip_token');
@@ -486,6 +547,13 @@ $('btnAuth').onclick = () => {
   if (t) connect(t);
 };
 $('btnLogout').onclick = () => { localStorage.removeItem('adskip_token'); location.reload(); };
+$('permModal').onclick = (ev) => { if (ev.target === $('permModal')) $('permModal').classList.remove('show'); };
+$('permModal').addEventListener('click', (ev) => {
+  if (ev.target.id === 'btnReauth') {
+    $('permModal').classList.remove('show');
+    $('btnAuth').click();
+  }
+});
 $('btnNew').onclick = () => edit(-1);
 document.querySelectorAll('input[name=popupMode]').forEach(r => {
   r.onchange = () => setMode(r.value);
