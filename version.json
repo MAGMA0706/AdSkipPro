@@ -1,5 +1,5 @@
 {
   "version": "2.8",
-  "notes": "· 修 Android 16 打开首页/设置闪退（正则裸 } 被判语法错误）\n· 花括号改用字符类，全平台安全\n· 正则编译失败不再崩，降级为纯文本\n· 崩溃信息显示 Android 版本 + API",
+  "notes": "· 修好了打开 App 或进设置就闪退的问题\n· 检查更新变快，发新版本马上能看到\n· 公告和规则改完，最多 5 分钟自动生效",
   "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.8/AdSkipPro-v2.8.apk"
 }
