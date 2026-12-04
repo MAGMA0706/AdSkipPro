@@ -1,12 +1,12 @@
 {
-  "version": "2026.12.04",
+  "version": "2026.12.04.2",
   "notices": [
     {
-      "id": "2026-12-04-notice-launch",
+      "id": "2026-12-04-v24-inapp-update",
       "date": "2026-12-04",
-      "title": "公告功能上线",
+      "title": "v2.4 · 应用内更新 + 富文本公告",
       "important": true,
-      "body": "从 v2.3 开始，作者可以在这里直接发布公告，不必发新版 App。\n\n· 最新一条公告显示在首页顶部，点开看全文\n· 标为重要的新公告，打开 App 时会弹一次\n· 看过就记下 id，同一条不会反复打扰\n· 拉不到网络时显示上次缓存的那条\n\n目前公告地址和更新源一样写死在包里，用户不可修改。"
+      "body": "**这版改了什么** ✨\n\n{c=#7C5CFF}· 应用内更新{/c}：点下载直接在 App 里下，带进度条，不再跳浏览器\n{c=#7C5CFF}· 断网提示{/c}：连不上 GitHub 会明确提示，可一键走加速通道\n{c=#7C5CFF}· 富文本公告{/c}：支持颜色、粗体、emoji 和配图\n\n![](https://raw.githubusercontent.com/MAGMA0706/AdSkipPro/main/assets/notice-banner.png)\n\n**公告怎么写**\n颜色用 {c=#E53935}这种写法{/c}，加粗用 **两个星号**，图片用 ![](图片地址)，emoji 直接贴 😀\n\n改完 GitHub 上的 notice.json，回到首页长按公告卡片就能强刷，不用等重启。"
     }
   ]
 }
