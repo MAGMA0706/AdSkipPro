@@ -1,5 +1,5 @@
 {
-  "version": "2.2",
-  "notes": "首个公开版本：\n· 开防护可选普通 / 强制模式\n· 权限状态一目了然\n· 后台静默运行\n· 规则热更新",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/latest"
+  "version": "2.3",
+  "notes": "· 新增「软件公告」：首页顶部展示，重要公告启动时弹一次\n· 公告和规则一样走 GitHub 热更新，改 notice.json 即发布\n· 设置页新增公告入口\n· 启动静默检查：版本 + 规则 + 公告",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.3/AdSkipPro-v2.3.apk"
 }
