@@ -1,5 +1,0 @@
-{
-  "version": "2.12",
-  "notes": "· 拦截记录存到本地，重启和清后台都不丢\n· 白名单改成搜应用名直接勾\n· 隐身模式不再强制关通知",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.12/AdSkipPro-v2.12.apk"
-}
