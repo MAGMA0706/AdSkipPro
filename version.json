@@ -1,5 +1,5 @@
 {
-  "version": "2.11",
-  "notes": "· 隐身模式现在连最近任务一起藏\n· 关掉隐身，通知和最近任务恢复\n· 顺带修掉切页面被误判成退出的问题",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.11/AdSkipPro-v2.11.apk"
+  "version": "2.12",
+  "notes": "· 拦截记录存到本地，重启和清后台都不丢\n· 白名单改成搜应用名直接勾\n· 隐身模式不再强制关通知",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.12/AdSkipPro-v2.12.apk"
 }
