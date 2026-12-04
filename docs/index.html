@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>广告秒跳 Pro · 公告后台</title>
+<style>
+  :root{
+    --bg:#0f0f13; --card:#1a1a21; --card2:#22222b; --stroke:#2c2c36;
+    --text:#e8e6ef; --sub:#9a97a8; --accent:#7c5cff; --green:#3ddc84; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:20px;margin:6px 0 2px}
+  .sub{color:var(--sub);font-size:12.5px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--stroke);border-radius:14px;padding:14px;margin-bottom:10px}
+  .row{display:flex;gap:10px;align-items:center}
+  .grow{flex:1;min-width:0}
+  label{display:block;font-size:12.5px;color:var(--sub);margin:10px 0 5px}
+  input,textarea{width:100%;background:var(--card2);border:1px solid var(--stroke);border-radius:10px;
+                 color:var(--text);padding:10px 12px;font:inherit;outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:150px;resize:vertical;font-size:13px;line-height:1.7}
+  button{background:var(--card2);color:var(--text);border:1px solid var(--stroke);border-radius:10px;
+         padding:9px 14px;font:inherit;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.danger{color:var(--red)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
+        background:#2a2440;color:#b7a8ff;margin-left:6px}
+  .chip.warn{background:#3a2a2a;color:#ffb3b3}
+  .item{cursor:pointer}
+  .item:hover{border-color:#3a3a48}
+  .item.active{border-color:var(--accent)}
+  .muted{color:var(--sub);font-size:12.5px}
+  .switch{display:flex;align-items:center;gap:10px;margin:12px 0 0}
+  .switch input{width:18px;height:18px;accent-color:var(--accent)}
+  .switch span{font-size:13.5px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;
+         justify-content:center;padding:20px;z-index:9}
+  .modal.show{display:flex}
+  .modal .box{background:var(--card);border:1px solid var(--stroke);border-radius:16px;
+              padding:18px;max-width:420px;width:100%}
+  .modal h3{margin:0 0 12px;font-size:16px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--stroke);font-size:13px}
+  .kv:last-of-type{border:none}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2a2440;color:#dcd6ff;
+         padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .preview{background:#121218;border:1px solid var(--stroke);border-radius:12px;padding:14px;margin-top:10px}
+  .preview .t{font-weight:700;font-size:15px}
+  .preview .b{font-size:13px;color:#cfcbdd;white-space:pre-wrap;margin-top:6px}
+  .preview .b b{color:#fff}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:6px}
+  .code{background:#0b0b0f;border:1px solid var(--stroke);border-radius:8px;padding:8px 10px;
+        font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#b7a8ff;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>公告后台</h1>
+  <div class="sub">改完直接提交到 GitHub，App 下次启动自动拉取，最长延迟 5 分钟</div>
+
+  <div class="card" id="authCard">
+    <div class="row">
+      <div class="grow">
+        <div style="font-weight:600">GitHub 授权</div>
+        <div class="muted" id="authState">未连接</div>
+      </div>
+      <button id="btnAuth">用 Token 连接</button>
+      <button id="btnLogout" class="danger" style="display:none">断开</button>
+    </div>
+    <div class="hint">Token 只存在这台设备的浏览器里，不会发给任何第三方。权限只要 Fine-grained token → 仓库 Contents 读写。</div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow muted" id="listInfo">共 0 条</div>
+      <button id="btnNew">＋ 写一条新公告</button>
+      <button id="btnReload">重新读取</button>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="card" id="editor" style="display:none">
+      <div style="font-weight:700;font-size:15px" id="editorTitle">新公告</div>
+
+      <label>标题</label>
+      <input id="fTitle" placeholder="例：v2.9 · 公告列表来了">
+
+      <label>日期</label>
+      <input id="fDate" placeholder="2026-12-04">
+
+      <label>正文</label>
+      <textarea id="fBody" placeholder="**小标题**
+{c=#7C5CFF}· 彩色要点{/c}
+![](https://.../banner.png)"></textarea>
+      <div class="hint">支持 <b>**加粗**</b>、<b>{c=#E53935}彩色{/c}</b>、<b>![](图片地址)</b>、emoji</div>
+
+      <div class="switch"><input type="checkbox" id="fImportant"><span>标记为「重要」<span class="muted">（列表里显示红标）</span></span></div>
+      <div class="switch"><input type="checkbox" id="fPopup"><span>用户启动时弹窗提醒</span></div>
+      <div class="hint">当前线上版本（2.8）还只认「重要」这一个字段来弹窗；两个开关分开生效要等 v2.9。</div>
+
+      <div class="bar">
+        <button class="primary" id="btnPublish">发布到 GitHub</button>
+        <button id="btnPreview">预览</button>
+        <button id="btnCancel">取消</button>
+      </div>
+      <div id="preview" class="preview" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>确认发布</h3>
+    <div class="kv"><span>标题</span><span id="mTitle" style="max-width:60%;text-align:right"></span></div>
+    <div class="kv"><span>标记重要</span><span id="mImportant"></span></div>
+    <div class="kv"><span>启动弹窗</span><span id="mPopup"></span></div>
+    <div class="kv"><span>发布后总数</span><span id="mCount"></span></div>
+    <div class="bar">
+      <button class="primary" id="btnConfirm">确认发布</button>
+      <button id="btnBack">再改改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const OWNER = 'MAGMA0706', REPO = 'AdSkipPro', PATH = 'notice.json', BRANCH = 'main';
+const API = 'https://api.github.com';
+let token = localStorage.getItem('adskip_token') || '';
+let sha = null, notices = [], editing = -1;
+
+const $ = id => document.getElementById(id);
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); };
+
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+async function gh(path, opts = {}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(opts.headers || {})
+    }
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(res.status + ' ' + t.slice(0, 160));
+  }
+  return res.json();
+}
+
+async function load() {
+  $('listInfo').textContent = '读取中…';
+  const data = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}?ref=${BRANCH}`);
+  sha = data.sha;
+  const json = JSON.parse(b64decode(data.content));
+  notices = json.notices || [];
+  $('listInfo').textContent = `共 ${notices.length} 条 · 最近更新 ${new Date().toLocaleTimeString()}`;
+  renderList();
+}
+
+function renderList() {
+  const box = $('list'); box.innerHTML = '';
+  notices.forEach((n, i) => {
+    const el = document.createElement('div');
+    el.className = 'card item' + (i === editing ? ' active' : '');
+    const chips = [];
+    if (n.important) chips.push('<span class="chip warn">重要</span>');
+    if (n.popup) chips.push('<span class="chip">会弹窗</span>');
+    el.innerHTML = `<div class="row"><div class="grow">
+        <div style="font-weight:600">${esc(n.title || '(无标题)')}${chips.join('')}</div>
+        <div class="muted">${esc(n.date || '')} · ${esc(n.id || '')}</div>
+      </div><button class="danger" data-del="${i}">删除</button></div>`;
+    el.onclick = (ev) => {
+      const d = ev.target.getAttribute('data-del');
+      if (d !== null) { ev.stopPropagation(); del(Number(d)); return; }
+      edit(i);
+    };
+    box.appendChild(el);
+  });
+}
+
+async function del(i) {
+  const n = notices[i];
+  if (!confirm(`删除这条公告？\n\n${n.title}\n\n删除后立即生效，不能撤销。`)) return;
+  const backup = [...notices];
+  notices.splice(i, 1);
+  try {
+    await commit('notice: 删除 ' + n.title);
+    toast('已删除');
+    if (editing === i) { $('editor').style.display = 'none'; editing = -1; }
+    await load();
+  } catch (e) {
+    notices = backup;
+    renderList();
+    toast('删除失败：' + e.message);
+  }
+}
+
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function edit(i) {
+  editing = i;
+  const n = i >= 0 ? notices[i] : { title:'', date: new Date().toISOString().slice(0,10), body:'', important:false, popup:false };
+  $('editorTitle').textContent = i >= 0 ? '编辑公告' : '新公告';
+  $('fTitle').value = n.title || '';
+  $('fDate').value = n.date || '';
+  $('fBody').value = n.body || '';
+  $('fImportant').checked = !!n.important;
+  $('fPopup').checked = !!n.popup;
+  $('editor').style.display = 'block';
+  $('preview').style.display = 'none';
+  renderList();
+  $('editor').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function collect() {
+  return {
+    title: $('fTitle').value.trim(),
+    date: $('fDate').value.trim(),
+    body: $('fBody').value.replace(/\r\n/g, '\n'),
+    important: $('fImportant').checked,
+    popup: $('fPopup').checked
+  };
+}
+
+function preview() {
+  const n = collect();
+  const html = n.body
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\{c=(#[0-9a-fA-F]{3,8})\}(.*?)\{\/c\}/g, '<span style="color:$1">$2</span>')
+    .replace(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$1" style="width:100%;border-radius:8px;margin:8px 0">');
+  const p = $('preview');
+  p.innerHTML = `<div class="t">${esc(n.title)}</div><div class="b">${html}</div>`;
+  p.style.display = 'block';
+}
+
+function openConfirm() {
+  const n = collect();
+  if (!n.title) return toast('标题不能为空');
+  if (!n.body) return toast('正文不能为空');
+  $('mTitle').textContent = n.title;
+  $('mImportant').textContent = n.important ? '是' : '否';
+  $('mPopup').textContent = n.popup ? '是，用户下次打开会弹' : '否，只放首页卡片';
+  $('mCount').textContent = (editing >= 0 ? notices.length : notices.length + 1) + ' 条';
+  $('modal').classList.add('show');
+}
+
+async function publish() {
+  const n = collect();
+  const item = {
+    id: (editing >= 0 && notices[editing].id) ? notices[editing].id : suggestId(),
+    date: n.date || new Date().toISOString().slice(0,10),
+    title: n.title,
+    important: n.important,
+    popup: n.popup,
+    body: n.body
+  };
+  if (editing >= 0) notices[editing] = item; else notices.unshift(item);
+
+  $('btnConfirm').disabled = true;
+  try {
+    await commit(`notice: ${$('editorTitle').textContent === '编辑公告' ? '更新' : '新增'} ${item.title}`);
+    $('modal').classList.remove('show');
+    $('editor').style.display = 'none';
+    editing = -1;
+    toast('已发布，5 分钟内生效');
+    await load();
+  } catch (e) {
+    toast('发布失败：' + e.message);
+    if (String(e.message).startsWith('409')) { toast('文件被别人改过，正在重新读取'); await load(); }
+  } finally {
+    $('btnConfirm').disabled = false;
+  }
+}
+
+/** 把当前 notices 写回 GitHub */
+async function commit(message) {
+  const payload = { version: stamp(), notices };
+  const body = {
+    message,
+    content: b64encode(JSON.stringify(payload, null, 2)),
+    sha,
+    branch: BRANCH
+  };
+  const res = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}`, {
+    method: 'PUT', body: JSON.stringify(body)
+  });
+  sha = res.content.sha;
+}
+
+const suggestId = () => 'notice-' + Date.now().toString(36);
+const stamp = () => {
+  const d = new Date(), p = x => String(x).padStart(2,'0');
+  return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}.${p(d.getHours())}${p(d.getMinutes())}`;
+};
+
+async function connect(t) {
+  token = t.trim();
+  $('authState').textContent = '验证中…';
+  try {
+    const me = await gh('/user');
+    localStorage.setItem('adskip_token', token);
+    $('authState').textContent = `已连接：${me.login}`;
+    $('btnLogout').style.display = '';
+    $('main').style.display = '';
+    await load();
+  } catch (e) {
+    localStorage.removeItem('adskip_token');
+    token = '';
+    $('authState').textContent = '连接失败：' + e.message;
+  }
+}
+
+$('btnAuth').onclick = () => {
+  const t = prompt('粘贴 GitHub Fine-grained Token（仓库 Contents 读写权限）');
+  if (t) connect(t);
+};
+$('btnLogout').onclick = () => { localStorage.removeItem('adskip_token'); location.reload(); };
+$('btnNew').onclick = () => edit(-1);
+$('btnReload').onclick = () => load().catch(e => toast('读取失败：' + e.message));
+$('btnCancel').onclick = () => { $('editor').style.display = 'none'; editing = -1; renderList(); };
+$('btnPreview').onclick = preview;
+$('btnPublish').onclick = openConfirm;
+$('btnConfirm').onclick = publish;
+$('btnBack').onclick = () => $('modal').classList.remove('show');
+
+if (token) connect(token);
+</script>
+</body>
+</html>
