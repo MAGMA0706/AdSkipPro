@@ -37,7 +37,7 @@ class SkipService : AccessibilityService() {
 
         /** 开关「隐身」或「通知」之后，通知要立刻收回 / 立刻恢复，不用等重启服务。 */
         fun syncNotification(context: Context) {
-            if (!Prefs.notify(context)) {
+            if (!Prefs.enabled(context) || !Prefs.notify(context)) {
                 hideNotification(context)
                 return
             }
@@ -120,6 +120,9 @@ class SkipService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // 用户关了总开关就是关了：无障碍还开着也不干活，也不弹任何提示
+        if (!Prefs.enabled(this)) return
+
         val type = event?.eventType ?: return
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
@@ -239,8 +242,8 @@ class SkipService : AccessibilityService() {
     }
 
     private fun showNotification(count: Int) {
-        // 通知只看「通知」开关；隐身模式只管最近任务，两者互不干扰
-        if (!Prefs.notify(this)) {
+        // 通知看「总开关 + 通知」两个开关；隐身模式只管最近任务，不干扰通知
+        if (!Prefs.enabled(this) || !Prefs.notify(this)) {
             hideNotification(this)
             return
         }
