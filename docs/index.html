@@ -229,7 +229,7 @@
 const OWNER = 'MAGMA0706', REPO = 'AdSkipPro', PATH = 'notice.json', BRANCH = 'main';
 const API = 'https://api.github.com';
 let token = localStorage.getItem('adskip_token') || '';
-let sha = null, notices = [], editing = -1, canWrite = false;
+let sha = null, notices = [], editing = -1, canWrite = false, baseRaw = '';
 
 const $ = id => document.getElementById(id);
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); };
@@ -317,7 +317,9 @@ async function load() {
   $('listInfo').textContent = '读取中…';
   const data = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}?ref=${BRANCH}`);
   sha = data.sha;
-  const json = JSON.parse(b64decode(data.content));
+  const raw = b64decode(data.content);
+  baseRaw = raw;
+  const json = JSON.parse(raw);
   notices = json.notices || [];
   $('listInfo').textContent = `共 ${notices.length} 条 · 最近更新 ${new Date().toLocaleTimeString()}`;
   renderList();
@@ -374,6 +376,7 @@ async function move(i, dir) {
     if (editing === i) editing = j; else if (editing === j) editing = i;
     await load();
   } catch (e) {
+    if (e.conflict) { await load(); toast('公告刚在别处更新过，已刷新，请再点一次'); return; }
     notices = backup;
     renderList();
     if (e.perm) showPermHelp(String(e.message)); else toast('调整失败：' + e.message);
@@ -391,6 +394,7 @@ async function del(i) {
     if (editing === i) { $('editor').style.display = 'none'; editing = -1; }
     await load();
   } catch (e) {
+    if (e.conflict) { await load(); toast('公告刚在别处更新过，已刷新，请再点一次删除'); return; }
     notices = backup;
     renderList();
     if (e.perm) showPermHelp(String(e.message)); else toast('删除失败：' + e.message);
@@ -495,9 +499,9 @@ async function publish() {
     toast('已发布，5 分钟内生效');
     await load();
   } catch (e) {
+    if (e.conflict) { await load(); toast('公告刚在别处更新过，已刷新，再点一次确认发布'); return; }
     if (e.perm) { $('modal').classList.remove('show'); showPermHelp(String(e.message)); }
     else toast('发布失败：' + e.message);
-    if (String(e.message).startsWith('409')) { toast('文件被别人改过，正在重新读取'); await load(); }
   } finally {
     $('btnConfirm').disabled = false;
   }
@@ -506,16 +510,38 @@ async function publish() {
 /** 把当前 notices 写回 GitHub */
 async function commit(message) {
   const payload = { version: stamp(), notices };
-  const body = {
-    message,
-    content: b64encode(JSON.stringify(payload, null, 2)),
-    sha,
-    branch: BRANCH
-  };
-  const res = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-    method: 'PUT', body: JSON.stringify(body)
+  const text = JSON.stringify(payload, null, 2);
+  const put = () => gh(`/repos/${OWNER}/${REPO}/contents/${PATH}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message, content: b64encode(text), sha, branch: BRANCH })
   });
+
+  // 页面可能挂了几小时，手里的 sha 早就过期：写之前先对一次，
+  // 内容被人改过就停下，别拿旧数据把别人的改动覆盖掉。
+  const fresh = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}?ref=${BRANCH}`);
+  if (b64decode(fresh.content) !== baseRaw) {
+    throw Object.assign(new Error('远端已更新'), { conflict: true });
+  }
+  sha = fresh.sha;
+
+  let res;
+  try {
+    res = await put();
+  } catch (e) {
+    if (e.status === 409) {
+      // 对完 sha 到真正写入之间又变了：内容没变就换新 sha 重试一次
+      const again = await gh(`/repos/${OWNER}/${REPO}/contents/${PATH}?ref=${BRANCH}`);
+      if (b64decode(again.content) !== baseRaw) {
+        throw Object.assign(new Error('远端已更新'), { conflict: true });
+      }
+      sha = again.sha;
+      res = await put();
+    } else {
+      throw e;
+    }
+  }
   sha = res.content.sha;
+  baseRaw = text;
 }
 
 const suggestId = () => 'notice-' + Date.now().toString(36);
