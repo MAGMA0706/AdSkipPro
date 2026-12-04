@@ -19,6 +19,7 @@ object Prefs {
     const val KEY_NOTICE_SEEN = "notice_seen"
     const val KEY_NOTICE_READ = "notice_read_ids"
     const val KEY_CLEAN_LOCK = "clean_lock_ok"
+    const val KEY_ENABLED = "service_enabled"
 
     fun sp(context: Context): SharedPreferences =
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -73,6 +74,13 @@ object Prefs {
 
     fun setHidden(context: Context, on: Boolean) {
         sp(context).edit().putBoolean(KEY_HIDDEN, on).apply()
+    }
+
+    /** 总开关。关掉就是真关掉，不看无障碍开没开，也不再提示。 */
+    fun enabled(context: Context): Boolean = sp(context).getBoolean(KEY_ENABLED, true)
+
+    fun setEnabled(context: Context, on: Boolean) {
+        sp(context).edit().putBoolean(KEY_ENABLED, on).apply()
     }
 
     /** 清理锁：用户确认已在最近任务/管家里锁住本应用。开隐身模式前必须确认。 */
