@@ -1,5 +1,5 @@
 {
-  "version": "3.3",
-  "notes": "· 开隐身模式前先加清理锁，防一键清理杀后台\n· 权限检测新增「清理锁」检查项\n· 电池优化按手机品牌给一步步放行方法",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.3/AdSkipPro-v3.3.apk"
+  "version": "3.4",
+  "notes": "· 去掉连不上的加速线路\n· 检查更新失败会自动换加速线路\n· 两条都不通时才给「走加速线路再试」按钮\n· 走加速拿到的版本，下载也直接走加速",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.4/AdSkipPro-v3.4.apk"
 }
