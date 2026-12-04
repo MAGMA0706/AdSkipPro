@@ -1,5 +1,5 @@
 {
-  "version": "3.1",
-  "notes": "· 首页新增域名拦截入口\n· 普通模式不再点纯数字，修掉「打开就跳页」\n· 点击只作用于小按钮，大卡片一律不点",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.1/AdSkipPro-v3.1.apk"
+  "version": "3.2",
+  "notes": "· 安装包自带 8.5 万条域名规则，装完就能拦\n· 修掉「更新规则后变回 999 条」\n· 完整规则/精简规则随时切，切换不联网\n· 域名拦截挪到首页，标注测试版",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.2/AdSkipPro-v3.2.apk"
 }
