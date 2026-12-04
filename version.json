@@ -1,5 +1,5 @@
 {
-  "version": "3.2",
-  "notes": "· 安装包自带 8.5 万条域名规则，装完就能拦\n· 修掉「更新规则后变回 999 条」\n· 完整规则/精简规则随时切，切换不联网\n· 域名拦截挪到首页，标注测试版",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.2/AdSkipPro-v3.2.apk"
+  "version": "3.3",
+  "notes": "· 开隐身模式前先加清理锁，防一键清理杀后台\n· 权限检测新增「清理锁」检查项\n· 电池优化按手机品牌给一步步放行方法",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.3/AdSkipPro-v3.3.apk"
 }
