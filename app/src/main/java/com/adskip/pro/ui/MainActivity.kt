@@ -139,6 +139,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun switchTo(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
+            .setCustomAnimations(R.anim.tab_in, R.anim.tab_out)
             .replace(R.id.container, fragment)
             .commit()
     }
