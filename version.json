@@ -1,5 +1,5 @@
 {
-  "version": "2.3",
-  "notes": "· 新增「软件公告」：首页顶部展示，重要公告启动时弹一次\n· 公告和规则一样走 GitHub 热更新，改 notice.json 即发布\n· 设置页新增公告入口\n· 启动静默检查：版本 + 规则 + 公告",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.3/AdSkipPro-v2.3.apk"
+  "version": "2.4",
+  "notes": "· 应用内直接下载更新，带进度条，不再跳浏览器\n· 连不上 GitHub 会提示连接失败，可一键走加速通道\n· 公告支持颜色、粗体、emoji 和配图\n· 首页公告卡片长按可强刷",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.4/AdSkipPro-v2.4.apk"
 }
