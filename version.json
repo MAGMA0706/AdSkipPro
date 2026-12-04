@@ -1,5 +1,5 @@
 {
-  "version": "3.4",
-  "notes": "· 去掉连不上的加速线路\n· 检查更新失败会自动换加速线路\n· 两条都不通时才给「走加速线路再试」按钮\n· 走加速拿到的版本，下载也直接走加速",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.4/AdSkipPro-v3.4.apk"
+  "version": "3.5",
+  "notes": "· 底栏换成液态玻璃（按 liquid-glass-react 算法重写）\n· 修掉「界面一直跳、返回也跳」\n· 开屏窗口只在真正重新进前台时才算新的一次\n· 一分钟最多点 8 下兜底",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.5/AdSkipPro-v3.5.apk"
 }
