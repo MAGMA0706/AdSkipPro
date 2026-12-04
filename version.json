@@ -1,0 +1,5 @@
+{
+  "version": "2.10",
+  "notes": "· 修好了下拉通知栏自己收回去的问题\n· 每条公告的弹窗方式自己选：不弹 / 弹一次 / 每次启动都弹\n· 公告顺序在后台能调，排第一的进首页",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.10/AdSkipPro-v2.10.apk"
+}
