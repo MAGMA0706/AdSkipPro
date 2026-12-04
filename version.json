@@ -1,5 +1,5 @@
 {
-  "version": "3.5",
-  "notes": "· 底栏换成液态玻璃（按 liquid-glass-react 算法重写）\n· 修掉「界面一直跳、返回也跳」\n· 开屏窗口只在真正重新进前台时才算新的一次\n· 一分钟最多点 8 下兜底",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.5/AdSkipPro-v3.5.apk"
+  "version": "3.6",
+  "notes": "· 底栏玻璃改实时渲染，滚动和切页都跟手\n· 开关和无障碍解绑：关掉就是真关，不再弹提示\n· 修好规则页新增按钮被底栏挡住\n· 切页加了很轻的淡入过渡",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v3.6/AdSkipPro-v3.6.apk"
 }
