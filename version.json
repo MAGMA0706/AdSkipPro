@@ -1,5 +1,5 @@
 {
-  "version": "2.8",
-  "notes": "· 修好了打开 App 或进设置就闪退的问题\n· 检查更新变快，发新版本马上能看到\n· 公告和规则改完，最多 5 分钟自动生效",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.8/AdSkipPro-v2.8.apk"
+  "version": "2.9",
+  "notes": "· 公告不再只显示一条，点开首页卡片能看全部\n· 「重要」和「弹窗」分成两个开关，不再动不动就弹\n· 每条公告单独记已读",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.9/AdSkipPro-v2.9.apk"
 }
