@@ -114,11 +114,13 @@ https://raw.githubusercontent.com/MAGMA0706/AdSkipPro/main/notice.json
 
 ```json
 {"notices":[{"id":"唯一id","date":"2026-12-04","title":"标题",
-             "important":true,"popup":true,"body":"正文"}]}
+             "important":true,"popupMode":"once","popup":true,"body":"正文"}]}
 ```
 
 - 数组越靠前越新。全部都会显示：首页放第一条，点卡片进「全部公告」页看全量
-- `important` = 列表里标红；`popup` = 启动时弹窗。两个字段互不影响
+- `important` = 列表里标红，与弹窗无关
+- `popupMode` = `never` / `once` / `always`（v2.10 起），分别是不弹、弹一次、每次启动都弹
+- `popup` 是给 2.9 及更早版本看的旧字段：非 never 时写 true，旧版据此弹一次
 - 没写 `popup` 的老数据按 `important` 处理，保证老公告表现不变
 - 已读按 `id` 逐条记，`id` 变了才算新公告
 - 一次启动最多连弹 3 条，避免刷屏
