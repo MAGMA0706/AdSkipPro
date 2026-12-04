@@ -1,5 +1,5 @@
 {
-  "version": "2.6",
-  "notes": "· 修复发版后点检查更新拿不到新版本\n· 版本号改为读 releases/latest 跳转，发版即生效，不受 CDN 缓存影响\n· 规则与公告仍走 GitHub，最长延迟 5 分钟",
-  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.6/AdSkipPro-v2.6.apk"
+  "version": "2.7",
+  "notes": "· 修启动闪退：摘掉 emoji2 自动初始化\n· 公告渲染失败自动退回纯文本\n· 新增崩溃兜底，闪退后下次打开直接显示堆栈\n· 修公告正文 ** 星号残留",
+  "url": "https://github.com/MAGMA0706/AdSkipPro/releases/download/v2.7/AdSkipPro-v2.7.apk"
 }
