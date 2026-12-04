@@ -33,6 +33,8 @@ class MainActivity : AppCompatActivity() {
             binding.bottomNav.selectedItemId = R.id.nav_home
         }
 
+        binding.glassBar.bindRoot(binding.root)
+
         binding.bottomNav.setOnItemSelectedListener { item ->
             val target = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
@@ -41,10 +43,12 @@ class MainActivity : AppCompatActivity() {
                 else -> SettingsFragment()
             }
             switchTo(target)
+            binding.glassBar.refresh(220)
             true
         }
 
         checkUpdateOnLaunch()
+        binding.root.postDelayed({ binding.glassBar.refresh(0) }, 300)
 
         App.takeCrash(this)?.let { showCrash(it) }
     }
